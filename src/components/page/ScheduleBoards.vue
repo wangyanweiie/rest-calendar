@@ -66,6 +66,20 @@ function openMonth(iso: string) {
           >
             {{ day.iso }}
             <i>{{ day.weekdayLabel }}</i>
+            <span v-if="day.meeting || day.overtime || day.leave" class="date-chip__marks">
+              <em v-if="day.meeting" class="date-chip__mark date-chip__mark--meeting" title="见面">
+                <span class="date-chip__mark-full">见面</span>
+                <span class="date-chip__mark-short">见</span>
+              </em>
+              <em v-if="day.overtime" class="date-chip__mark date-chip__mark--overtime" title="加班">
+                <span class="date-chip__mark-full">加班</span>
+                <span class="date-chip__mark-short">加</span>
+              </em>
+              <em v-if="day.leave" class="date-chip__mark date-chip__mark--leave" title="请假">
+                <span class="date-chip__mark-full">请假</span>
+                <span class="date-chip__mark-short">请</span>
+              </em>
+            </span>
             <b>第 {{ day.restDayIndex }} 休息日</b>
           </span>
         </div>
