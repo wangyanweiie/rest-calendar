@@ -106,34 +106,42 @@ export interface LunarDate {
    * 农历年，春节前仍属上一年
    */
   year: number;
+
   /**
    * 农历月，1 是正月
    */
   month: number;
+
   /**
    * 农历日，1 是初一
    */
   day: number;
+
   /**
    * 这一天是否落在闰月
    */
   leap: boolean;
+
   /**
    * 干支年，例如戊寅
    */
   yearName: string;
+
   /**
    * 月份名，初一显示这个，例如正月、闰四月
    */
   monthName: string;
+
   /**
    * 日期名，例如初二、三十
    */
   dayName: string;
+
   /**
    * 格子里的短文案：初一用月名，其余用日名
    */
   text: string;
+
   /**
    * 完整农历，例如戊寅年正月三十
    */

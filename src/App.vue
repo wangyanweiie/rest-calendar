@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import BirthdayList from './components/page/BirthdayList.vue';
+import DayDetail from './components/page/DayDetail.vue';
+import RangeStats from './components/page/RangeStats.vue';
 import RestCalendar from './components/RestCalendar.vue';
+import ScheduleBoards from './components/page/ScheduleBoards.vue';
 import { buildICS, downloadText } from './lib/ics';
 import {
   STORAGE_KEY,
@@ -15,23 +19,72 @@ import { todayISO } from './lib/dates';
 import { ANNUAL_BIRTHDAYS } from './lib/lunar';
 import { getDays, getHolidayPeriods, getSummary, groupByCycle, type DayInfo } from './lib/schedule';
 
+/**
+ * 静态资源前缀，二维码用它拼地址
+ */
 const baseUrl = import.meta.env.BASE_URL;
+
+/**
+ * 默认排班起点
+ */
 const DEFAULT_START = '2026-09-30';
+
+/**
+ * 默认排班终点
+ */
 const DEFAULT_END = '2027-12-31';
+
+/**
+ * 上二休三循环的第一天
+ */
 const CYCLE_START = '2026-09-30';
 
+/**
+ * 当前范围起点
+ */
 const start = ref(DEFAULT_START);
+
+/**
+ * 当前范围终点
+ */
 const end = ref(DEFAULT_END);
+
+/**
+ * 本机保存的备注、见面、加班和请假
+ */
 const marks = ref<MarkMap>({});
+
+/**
+ * 首次从本地读完之后才允许写回
+ */
 const marksReady = ref(false);
+
+/**
+ * 详情条正在展示的那一天
+ */
 const selected = ref<DayInfo | null>(null);
+
+/**
+ * 导入导出后的提示文案
+ */
 const notice = ref('');
+
+/**
+ * 提示是否为错误
+ */
 const noticeError = ref(false);
+
+/**
+ * 月历实例，用来跳月和打开标注弹窗
+ */
 const calendarRef = ref<{
   goToMonth: (year: number, month: number) => void;
   openDialog: (iso: string) => void;
 } | null>(null);
 
+/**
+ * 传给排班计算的当前范围和标记
+ */
 const schedule = computed(() => ({
   start: start.value,
   end: end.value,
@@ -40,8 +93,22 @@ const schedule = computed(() => ({
   restDays: 3,
   marks: marks.value,
 }));
+
+/**
+ * 范围内的天数统计
+ */
 const summary = computed(() => getSummary(schedule.value));
+
+/**
+ * 范围内的每一天
+ */
 const days = computed(() => getDays(schedule.value));
+
+/**
+ * 本地今天，用来把已经过去的撞周末休息日标淡
+ */
+const today = computed(() => todayISO());
+
 /**
  * 同一轮撞周末的休息日放在同一行
  */
@@ -52,8 +119,17 @@ const redRows = computed(() =>
     schedule.value.workDays + schedule.value.restDays,
   ),
 );
+
+/**
+ * 范围内的法定节假日区间
+ */
 const periods = computed(() => getHolidayPeriods(start.value, end.value));
+
+/**
+ * 范围内的调休上班日
+ */
 const makeups = computed(() => days.value.filter((day) => day.makeup));
+
 /**
  * 每人一行，左列公历生日，右列农历生日
  */
@@ -70,55 +146,71 @@ const birthdayRows = computed(() =>
     }));
   }),
 );
+
+/**
+ * 详情下方的六项统计
+ */
 const stats = computed(() => [
   {
-    k: '总天数',
-    v: summary.value.total,
-    n: `${start.value} → ${end.value}`,
-    cls: '',
+    label: '总天数',
+    value: summary.value.total,
+    note: `${start.value} → ${end.value}`,
+    tone: '',
   },
   {
-    k: '上班',
-    v: summary.value.work,
-    n: `其中周末上班 ${summary.value.weekendWork} 天`,
-    cls: '',
+    label: '上班',
+    value: summary.value.work,
+    note: `其中周末上班 ${summary.value.weekendWork} 天`,
+    tone: '',
   },
   {
-    k: '休息',
-    v: summary.value.rest,
-    n: `占 ${summary.value.total ? Math.round((summary.value.rest / summary.value.total) * 100) : 0}%`,
-    cls: '',
+    label: '休息',
+    value: summary.value.rest,
+    note: `占 ${summary.value.total ? Math.round((summary.value.rest / summary.value.total) * 100) : 0}%`,
+    tone: '',
   },
   {
-    k: '休息日与周末重合',
-    v: summary.value.redOnWeekend,
-    n: '红色高亮',
-    cls: 'hot',
+    label: '休息日与周末重合',
+    value: summary.value.redOnWeekend,
+    note: '红色高亮',
+    tone: 'hot',
   },
   {
-    k: '法定节假日',
-    v: summary.value.statutoryDays,
-    n: `官方假期共 ${summary.value.holidayPeriodDays} 天`,
-    cls: 'gold',
+    label: '法定节假日',
+    value: summary.value.statutoryDays,
+    note: `官方假期共 ${summary.value.holidayPeriodDays} 天`,
+    tone: 'gold',
   },
-  { k: '调休上班', v: summary.value.makeupDays, n: '需正常上班', cls: '' },
+  { label: '调休上班', value: summary.value.makeupDays, note: '需正常上班', tone: '' },
 ]);
 
+/**
+ * 标记变化后写回本机，初次加载时不写
+ */
 watch(marks, (value) => {
   if (marksReady.value) saveMarks(value);
 });
 
+/**
+ * 应用新的起止日期，起点晚于终点时把终点对齐到起点
+ */
 function applyRange(nextStart: string, nextEnd: string) {
   if (nextStart && nextEnd && nextStart > nextEnd) nextEnd = nextStart;
   start.value = nextStart;
   end.value = nextEnd;
 }
 
+/**
+ * 保存某一天的备注和三个开关
+ */
 function onSave(iso: string, note: string, overtime: boolean, meeting: boolean, leave: boolean) {
   marks.value = { ...marks.value, [iso]: { note, overtime, meeting, leave } };
   refreshSelected(iso);
 }
 
+/**
+ * 删掉某一天的备注和开关
+ */
 function onClear(iso: string) {
   const next = { ...marks.value };
   delete next[iso];
@@ -126,35 +218,56 @@ function onClear(iso: string) {
   refreshSelected(iso);
 }
 
+/**
+ * 正在查看的那一天被改过时，用新数据刷新详情
+ */
 function refreshSelected(iso: string) {
   if (selected.value?.iso === iso) {
     selected.value = days.value.find((day) => day.iso === iso) ?? selected.value;
   }
 }
 
+/**
+ * 单击日期后展示当天详情
+ */
 function selectDay(day: DayInfo) {
   selected.value = day;
 }
 
+/**
+ * 把月历跳到指定年月，并滚回月历
+ */
 function jump(year: number, month: number) {
   calendarRef.value?.goToMonth(year, month);
   document.querySelector('.cal')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/**
+ * 跳到本月
+ */
 function goToday() {
   const now = new Date();
   jump(now.getFullYear(), now.getMonth() + 1);
 }
 
+/**
+ * 导出当前范围的休息日历
+ */
 function exportIcs() {
   downloadText('上二休三休息日历.ics', buildICS(days.value, 2, 3), 'text/calendar;charset=utf-8');
 }
 
+/**
+ * 导出本机备注
+ */
 function exportJson() {
   downloadText('rest-calendar-marks.json', exportMarks(marks.value), 'application/json');
   showNotice('已导出当前浏览器里的备注');
 }
 
+/**
+ * 从 JSON 文件合并备注，同一天以文件为准
+ */
 async function importJson(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -169,20 +282,24 @@ async function importJson(event: Event) {
   }
 }
 
+/**
+ * 在工具栏下方显示一条提示
+ */
 function showNotice(text: string, error = false) {
   notice.value = text;
   noticeError.value = error;
 }
 
+/**
+ * 其他标签页改了备注时，同步到当前页
+ */
 function onStorage(event: StorageEvent) {
   if (event.key === STORAGE_KEY) marks.value = loadMarks();
 }
 
-function md(iso: string) {
-  const [, month, day] = iso.split('-');
-  return `${Number(month)}/${Number(day)}`;
-}
-
+/**
+ * 读本地备注，并接上跨标签页同步
+ */
 onMounted(() => {
   marks.value = loadMarks();
   marksReady.value = true;
@@ -193,6 +310,9 @@ onMounted(() => {
   window.addEventListener('storage', onStorage);
 });
 
+/**
+ * 离开页面时卸掉跨标签页同步
+ */
 onUnmounted(() => window.removeEventListener('storage', onStorage));
 </script>
 
@@ -263,148 +383,19 @@ onUnmounted(() => window.removeEventListener('storage', onStorage));
       @clear="onClear"
     />
 
-    <div class="detail">
-      <template v-if="selected">
-        <span class="d-date">{{ selected.iso }}</span>
-        <span class="d-week">{{ selected.weekdayLabel }}</span>
-        <span v-if="selected.lunarFull" class="d-lunar">农历{{ selected.lunarFull }}</span>
-        <span class="pill" :class="selected.isWork ? 'work' : 'rest'">
-          {{ selected.isWork ? '上班' : '休息' }}
-        </span>
-        <span v-if="selected.restOnWeekend" class="pill red">休息日与周末重合 · 已标红</span>
-        <span v-else-if="selected.weekend" class="pill">周末</span>
-        <!-- prettier-ignore -->
-        <span v-if="selected.holiday" class="pill gold">
-          {{ selected.holiday.name }}{{ selected.isStatutory ? ' · 法定节假日' : ' · 假期（调休）' }}
-        </span>
-        <span v-if="selected.makeup" class="pill dark">{{ selected.makeup }} 上班</span>
-        <span v-if="selected.solarBirthdays.length" class="pill solar">公历生日</span>
-        <span v-if="selected.lunarBirthdays.length" class="pill lunar">农历生日</span>
-        <span v-if="selected.meeting" class="pill meet">见面</span>
-        <span v-if="selected.overtime" class="pill ot">加班</span>
-        <span v-if="selected.leave" class="pill leave">请假</span>
-        <span v-if="selected.note" class="pill note">备注：{{ selected.note }}</span>
-        <span v-if="selected.iso === todayISO()" class="pill red">今天</span>
-        <span class="d-note">
-          循环第 {{ selected.cycleIndex }} / 5 天
-          <template v-if="selected.holiday && selected.isWork">
-            · 法定节假日当天仍按上二休三上班
-          </template>
-          <template v-if="selected.makeup && selected.isRest">
-            · 官方调休上班，与上二休三休息日冲突
-          </template>
-        </span>
-        <button class="detail__edit" type="button" @click="calendarRef?.openDialog(selected.iso)">
-          标注
-        </button>
-      </template>
-      <span v-else class="detail-hint">点击日期查看详情，再点「标注」写备注</span>
-    </div>
+    <DayDetail :day="selected" :today="today" @edit="calendarRef?.openDialog($event)" />
 
-    <div class="cols">
-      <div class="card">
-        <h2>
-          <span class="dot"></span>
-          休息日与周末重合
-        </h2>
-        <div class="chips">
-          <span v-if="!redRows.length" class="empty">范围内没有与周末重合的休息日</span>
-          <div v-for="row in redRows" :key="row[0].iso" class="chips__row">
-            <span v-for="day in row" :key="day.iso" class="date-chip">
-              {{ day.iso }}
-              <i>{{ day.weekdayLabel }}</i>
-              <b>第 {{ day.restDayIndex }} 休息日</b>
-            </span>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="hol-split">
-          <section>
-            <h2 class="gold">
-              <span class="dot"></span>
-              法定节假日
-            </h2>
-            <div class="hol-list">
-              <button
-                v-for="period in periods"
-                :key="period.festival + period.start"
-                class="hol-row"
-                type="button"
-                @click="jump(Number(period.start.slice(0, 4)), Number(period.start.slice(5, 7)))"
-              >
-                <span class="d">
-                  {{
-                    period.start === period.end
-                      ? md(period.start)
-                      : `${md(period.start)} ~ ${md(period.end)}`
-                  }}
-                </span>
-                <span class="t">{{ period.festival }} · {{ period.days }} 天</span>
-                <span class="s">法定 {{ period.statutory }} 天</span>
-              </button>
-              <span v-if="!periods.length" class="empty">范围内无法定节假日</span>
-            </div>
-          </section>
-          <section>
-            <h2>
-              <span class="dot dot--makeup"></span>
-              调休
-            </h2>
-            <div class="hol-list">
-              <div v-for="day in makeups" :key="day.iso" class="hol-row makeup">
-                <span class="d">{{ day.iso }}</span>
-                <span class="t">{{ day.makeup }}上班</span>
-                <span class="s">{{ day.weekdayLabel }}</span>
-              </div>
-              <span v-if="!makeups.length" class="empty">范围内无调休上班</span>
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
+    <ScheduleBoards
+      :red-rows="redRows"
+      :today="today"
+      :periods="periods"
+      :makeups="makeups"
+      @jump="jump"
+    />
 
-    <div class="stats">
-      <div v-for="item in stats" :key="item.k" class="stat" :class="item.cls">
-        <div class="k">{{ item.k }}</div>
-        <div class="v">{{ item.v }}</div>
-        <div class="n">{{ item.n }}</div>
-      </div>
-    </div>
+    <RangeStats :items="stats" />
 
-    <div v-if="birthdayRows.length" class="birthdays">
-      <h2>每年单独标注</h2>
-      <div v-for="row in birthdayRows" :key="row.key" class="birthdays__pair">
-        <button
-          v-if="row.solar"
-          class="birthdays__row"
-          type="button"
-          @click="jump(row.solar.year, row.solar.month)"
-        >
-          <span class="d">{{ row.solar.iso }}</span>
-          <span class="t">
-            公历生日
-            <template v-if="row.solar.lunarFull">· {{ row.solar.lunarFull }}</template>
-          </span>
-          <span class="s">{{ row.solar.weekdayLabel }}</span>
-        </button>
-        <span v-else class="birthdays__row birthdays__row--empty">范围内无公历生日</span>
-        <button
-          v-if="row.lunar"
-          class="birthdays__row"
-          type="button"
-          @click="jump(row.lunar.year, row.lunar.month)"
-        >
-          <span class="d">{{ row.lunar.iso }}</span>
-          <span class="t">
-            农历生日
-            <template v-if="row.lunar.lunarFull">· {{ row.lunar.lunarFull }}</template>
-          </span>
-          <span class="s">{{ row.lunar.weekdayLabel }}</span>
-        </button>
-        <span v-else class="birthdays__row birthdays__row--empty">范围内无农历生日</span>
-      </div>
-    </div>
+    <BirthdayList :rows="birthdayRows" @jump="jump" />
 
     <section class="share">
       <img class="qr" :src="`${baseUrl}qrcode.png`" alt="扫码打开上二休三休息日历" />

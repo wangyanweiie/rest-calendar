@@ -52,38 +52,47 @@ const items = [
     &--work {
       background: #fff;
     }
+
     &--rest {
       background: var(--rc-rest);
       border-color: #cfdffb;
     }
+
     &--weekend {
       background: linear-gradient(160deg, #f43f5e, #dc2626);
       border-color: #dc2626;
     }
+
     &--holiday {
       background: var(--rc-gold-soft);
       border-color: #fcd34d;
     }
+
     &--makeup {
       background: #1e293b;
       border-color: #1e293b;
     }
+
     &--meeting {
       background: #dcfce7;
       border-color: #86efac;
     }
+
     &--overtime {
       background: #4c1d95;
       border-color: #4c1d95;
     }
+
     &--leave {
       background: #f3f4f6;
       border-color: #d1d5db;
     }
+
     &--solar {
       background: #fdf2f8;
       border-color: #f9a8d4;
     }
+
     &--lunar {
       background: #eef2ff;
       border-color: #818cf8;

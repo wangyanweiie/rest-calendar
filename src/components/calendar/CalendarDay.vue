@@ -6,10 +6,12 @@ interface Props {
    * 这一天的排班、节假日、备注和加班
    */
   info: DayInfo;
+
   /**
    * 今天的日期，用来加描边
    */
   today: string;
+
   /**
    * 窄屏时备注只显示更少的字
    */
@@ -23,6 +25,7 @@ const emit = defineEmits<{
    * 单击：让父组件展示当天详情
    */
   select: [info: DayInfo];
+
   /**
    * 双击或右键：让父组件打开编辑弹窗
    */
@@ -227,6 +230,7 @@ function holidayLabel(info: DayInfo): string {
     transform: translateY(-1px);
     box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.45);
   }
+
   &:focus-visible {
     outline: 2px solid var(--rc-brand);
     outline-offset: 2px;
@@ -283,30 +287,36 @@ function holidayLabel(info: DayInfo): string {
       color: #166534;
       border: 1px solid #86efac;
     }
+
     &--overtime {
       background: #4c1d95;
       color: #fff;
       border: 1px solid #4c1d95;
     }
+
     &--leave {
       background: #f3f4f6;
       color: #4b5563;
       border: 1px solid #d1d5db;
     }
+
     &--holiday {
       background: var(--rc-gold-soft);
       color: var(--rc-gold);
       border: 1px solid #fcd34d;
     }
+
     &--makeup {
       background: #1e293b;
       color: #fff;
     }
+
     &--solar {
       background: #fdf2f8;
       color: #be185d;
       border: 1px solid #f9a8d4;
     }
+
     &--lunar {
       background: #eef2ff;
       color: #3730a3;
@@ -373,6 +383,7 @@ function holidayLabel(info: DayInfo): string {
     .day__date {
       color: var(--rc-rest-text);
     }
+
     .day__state {
       background: #dbeafe;
       color: #1d4ed8;
@@ -390,10 +401,12 @@ function holidayLabel(info: DayInfo): string {
     .day__note {
       color: #fff;
     }
+
     .day__state {
       background: rgba(255, 255, 255, 0.92);
       color: #b91c1c;
     }
+
     .day__tag--holiday {
       background: #fff7ed;
       color: #b91c1c;
@@ -416,6 +429,7 @@ function holidayLabel(info: DayInfo): string {
       transform: none;
       box-shadow: none;
     }
+
     .day__date,
     .day__lunar {
       color: #cbd5e1;
@@ -430,31 +444,39 @@ function holidayLabel(info: DayInfo): string {
     .day__date {
       font-size: 13px;
     }
+
     .day__lunar {
       font-size: 8px;
     }
+
     .day__tags {
       gap: 2px;
     }
+
     .day__tag {
       font-size: 8px;
       padding: 1px 3px;
       border-radius: 4px;
       letter-spacing: 0;
     }
+
     .day__state {
       display: none;
     }
+
     .day__holiday,
     .day__note {
       font-size: 8px;
     }
+
     .day__tag-full {
       display: none;
     }
+
     .day__tag-short {
       display: inline;
     }
+
     .day__tags:has(.day__tag:nth-child(2)) {
       .day__tag {
         width: 6px;
@@ -467,24 +489,31 @@ function holidayLabel(info: DayInfo): string {
         line-height: 0;
         overflow: hidden;
       }
+
       .day__tag--meeting {
         background: #16a34a;
       }
+
       .day__tag--overtime {
         background: #4c1d95;
       }
+
       .day__tag--leave {
         background: #64748b;
       }
+
       .day__tag--holiday {
         background: #b45309;
       }
+
       .day__tag--makeup {
         background: #1e293b;
       }
+
       .day__tag--solar {
         background: #be185d;
       }
+
       .day__tag--lunar {
         background: #3730a3;
       }

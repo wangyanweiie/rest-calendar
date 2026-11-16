@@ -7,14 +7,17 @@ export interface DayMark {
    * 当天备注，没有时是空字符串
    */
   note: string;
+
   /**
    * 加班。打开后加橙色角标，不改变底色
    */
   overtime: boolean;
+
   /**
    * 见面。打开后加绿色角标，不改变底色
    */
   meeting: boolean;
+
   /**
    * 请假。打开后加灰色角标，不改变底色
    */

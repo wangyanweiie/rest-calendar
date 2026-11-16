@@ -22,26 +22,32 @@ interface Props {
    * 排班范围起点 YYYY-MM-DD
    */
   start: string;
+
   /**
    * 排班范围终点 YYYY-MM-DD
    */
   end: string;
+
   /**
    * 循环第 1 天。早于 start 时按同一循环往前倒推
    */
   cycleStart: string;
+
   /**
    * 每周期上班天数
    */
   workDays?: number;
+
   /**
    * 每周期休息天数
    */
   restDays?: number;
+
   /**
    * 一周从哪天开始。0 周日，1 周一
    */
   weekStart?: number;
+
   /**
    * 已保存的备注和加班，键是 YYYY-MM-DD
    */
@@ -59,10 +65,12 @@ const emit = defineEmits<{
    * 单击范围内的日期，父组件用来刷新详情条
    */
   select: [day: DayInfo];
+
   /**
    * 弹窗保存。父组件写入 marks
    */
   save: [iso: string, note: string, overtime: boolean, meeting: boolean, leave: boolean];
+
   /**
    * 弹窗确认删除。父组件去掉这一天的 marks
    */
@@ -71,6 +79,7 @@ const emit = defineEmits<{
 
 const view = ref<MonthPoint>(monthOf(props.start));
 const compact = ref(false);
+
 /**
  * 非 null 时打开备注 / 加班弹窗
  */

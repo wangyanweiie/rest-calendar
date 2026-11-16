@@ -31,6 +31,7 @@ export interface DayInfo {
   cycleIndex: number;
   isWork: boolean;
   isRest: boolean;
+
   /**
    * 本轮休息的第几天，上班日为 0
    */
@@ -40,34 +41,42 @@ export interface DayInfo {
   isStatutory: boolean;
   makeup: string | null;
   note: string;
+
   /**
    * 手动标注的加班
    */
   overtime: boolean;
+
   /**
    * 手动标注的见面
    */
   meeting: boolean;
+
   /**
    * 手动标注的请假
    */
   leave: boolean;
+
   /**
    * 格子里的农历短文案，初一显示月名
    */
   lunarText: string;
+
   /**
    * 完整农历，例如戊寅年正月三十
    */
   lunarFull: string;
+
   /**
    * 农历初一，用来加深月名颜色
    */
   lunarMonthStart: boolean;
+
   /**
    * 这一天过公历生日的名字，页面上不展示名字
    */
   solarBirthdays: string[];
+
   /**
    * 这一天过农历生日的名字，不含闰月
    */

@@ -4,30 +4,37 @@ interface Props {
    * 当前显示的年份
    */
   year: number;
+
   /**
    * 当前显示的月份，1–12
    */
   month: number;
+
   /**
    * 每周期上班天数，用于副标题
    */
   workDays: number;
+
   /**
    * 每周期休息天数，用于副标题
    */
   restDays: number;
+
   /**
    * 排班范围起点 YYYY-MM-DD
    */
   start: string;
+
   /**
    * 排班范围终点 YYYY-MM-DD
    */
   end: string;
+
   /**
    * 已经是范围内第一个月，不能再往前
    */
   prevDisabled: boolean;
+
   /**
    * 已经是范围内最后一个月，不能再往后
    */

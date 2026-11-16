@@ -16,10 +16,12 @@ const emit = defineEmits<{
    * 取消，或点遮罩、按 Esc。不改已保存的数据
    */
   close: [];
+
   /**
    * 保存草稿。note 已去掉首尾空格
    */
   save: [note: string, overtime: boolean, meeting: boolean, leave: boolean];
+
   /**
    * 备注和三个开关都清空，父组件删除这一天的记录
    */
@@ -27,18 +29,22 @@ const emit = defineEmits<{
 }>();
 
 const draftNote = ref('');
+
 /**
  * 见面开关草稿
  */
 const draftMeeting = ref(false);
+
 /**
  * 加班开关草稿
  */
 const draftOvertime = ref(false);
+
 /**
  * 请假开关草稿
  */
 const draftLeave = ref(false);
+
 /**
  * 第一次点删除或清空保存时先变成确认，再点一次才真正清除
  */
@@ -222,6 +228,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
     font-size: 14px;
     font-weight: 700;
   }
+
   &__meta {
     font-size: 11.5px;
     color: #94a3b8;
@@ -244,6 +251,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
     font-size: 13px;
     font-weight: 700;
   }
+
   &__hint {
     display: block;
     margin-top: 2px;
@@ -278,12 +286,15 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
     &[aria-checked='true']::after {
       transform: translateX(18px);
     }
+
     &--meeting[aria-checked='true'] {
       background: #16a34a;
     }
+
     &--overtime[aria-checked='true'] {
       background: #4c1d95;
     }
+
     &--leave[aria-checked='true'] {
       background: #64748b;
     }
