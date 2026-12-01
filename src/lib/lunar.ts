@@ -65,8 +65,15 @@ const DAY_NAMES = [
  * 每年单独标注的生日。公历和农历分开，闰月不算
  */
 export const ANNUAL_BIRTHDAYS = [
-  { name: 'cmy', solarMonth: 2, solarDay: 26, lunarMonth: 1, lunarDay: 30 },
+  { name: 'cmy', birthYear: 1998, solarMonth: 2, solarDay: 26, lunarMonth: 1, lunarDay: 30 },
 ];
+
+/**
+ * 这一年过生日时的周岁。公历用公历年，农历用农历年
+ */
+export function birthdayAge(birthYear: number, year: number): number {
+  return year - birthYear;
+}
 
 /**
  * 这一天过公历生日的名字

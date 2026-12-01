@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, parseISO, toISO } from './dates';
 import {
+  birthdayAge,
   isLunarBirthday,
   isSolarBirthday,
   lunarBirthdayNames,
@@ -54,5 +55,7 @@ describe('农历', () => {
     expect(hits).toHaveLength(1);
     expect(hits[0]).not.toBe('2027-02-26');
     expect(solarToLunar(hits[0])?.full).toContain('正月三十');
+    expect(birthdayAge(1998, 2027)).toBe(29);
+    expect(birthdayAge(1998, solarToLunar(hits[0])?.year ?? 0)).toBe(29);
   });
 });

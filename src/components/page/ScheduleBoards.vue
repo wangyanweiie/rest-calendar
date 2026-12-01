@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, onMounted, ref, watch } from 'vue';
 import type { DayInfo, HolidayPeriod } from '../../lib/schedule';
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
   makeups: DayInfo[];
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   /**
@@ -31,6 +32,11 @@ const emit = defineEmits<{
    */
   jump: [year: number, month: number];
 }>();
+
+/**
+ * 撞周末休息日列表，用来滚到第一个未过期项
+ */
+const chipsRef = ref<HTMLElement | null>(null);
 
 /**
  * 把 YYYY-MM-DD 收成 M/D
@@ -46,6 +52,33 @@ function md(iso: string) {
 function openMonth(iso: string) {
   emit('jump', Number(iso.slice(0, 4)), Number(iso.slice(5, 7)));
 }
+
+/**
+ * 把滚动条对齐到第一个没置灰的日期所在行
+ */
+function scrollToFirstActive() {
+  const container = chipsRef.value;
+  if (!container) return;
+  const firstActive = container.querySelector('.date-chip:not(.date-chip--past)');
+  if (!(firstActive instanceof HTMLElement)) return;
+  const row = firstActive.closest('.chips__row');
+  const target = row instanceof HTMLElement ? row : firstActive;
+  container.scrollTop =
+    target.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop;
+}
+
+onMounted(() => {
+  nextTick(scrollToFirstActive);
+});
+
+watch(
+  () => [props.redRows, props.today],
+  () => {
+    nextTick(scrollToFirstActive);
+  },
+);
 </script>
 
 <template>
@@ -55,7 +88,7 @@ function openMonth(iso: string) {
         <span class="dot"></span>
         休息日与周末重合
       </h2>
-      <div class="chips">
+      <div ref="chipsRef" class="chips">
         <span v-if="!redRows.length" class="empty">范围内没有与周末重合的休息日</span>
         <div v-for="row in redRows" :key="row[0].iso" class="chips__row">
           <span

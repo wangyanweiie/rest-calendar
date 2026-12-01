@@ -15,8 +15,8 @@ import {
   saveMarks,
   type MarkMap,
 } from './lib/marks';
-import { todayISO } from './lib/dates';
-import { ANNUAL_BIRTHDAYS } from './lib/lunar';
+import { parseISO, todayISO, WEEK_LABEL } from './lib/dates';
+import { ANNUAL_BIRTHDAYS, birthdayAge, solarToLunar } from './lib/lunar';
 import { getDays, getHolidayPeriods, getSummary, groupByCycle, type DayInfo } from './lib/schedule';
 
 /**
@@ -131,19 +131,37 @@ const periods = computed(() => getHolidayPeriods(start.value, end.value));
 const makeups = computed(() => days.value.filter((day) => day.makeup));
 
 /**
- * 每人一行，左列公历生日，右列农历生日
+ * 和生日排在同一组的一次性日期，不随排班范围变化
+ */
+const datedNotes = [
+  { iso: '2026-05-10', label: '初次联系' },
+  { iso: '2026-06-06', label: '初次见面' },
+].map((item) => ({
+  ...item,
+  weekdayLabel: WEEK_LABEL[parseISO(item.iso).getUTCDay()],
+}));
+
+/**
+ * 每人一行，左列公历生日，右列农历生日，并标出周岁
  */
 const birthdayRows = computed(() =>
   ANNUAL_BIRTHDAYS.flatMap((person) => {
     const solar = days.value.filter((day) => day.solarBirthdays.includes(person.name));
     const lunar = days.value.filter((day) => day.lunarBirthdays.includes(person.name));
     const count = Math.max(solar.length, lunar.length);
-    return Array.from({ length: count }, (_, index) => ({
-      key: `${person.name}-${solar[index]?.iso ?? lunar[index]?.iso ?? index}`,
-      name: person.name,
-      solar: solar[index] ?? null,
-      lunar: lunar[index] ?? null,
-    }));
+    return Array.from({ length: count }, (_, index) => {
+      const solarDay = solar[index] ?? null;
+      const lunarDay = lunar[index] ?? null;
+      const lunarYear = lunarDay ? solarToLunar(lunarDay.iso)?.year : undefined;
+      return {
+        key: `${person.name}-${solarDay?.iso ?? lunarDay?.iso ?? index}`,
+        name: person.name,
+        solar: solarDay,
+        solarAge: solarDay ? birthdayAge(person.birthYear, solarDay.year) : null,
+        lunar: lunarDay,
+        lunarAge: lunarYear === undefined ? null : birthdayAge(person.birthYear, lunarYear),
+      };
+    });
   }),
 );
 
@@ -395,7 +413,7 @@ onUnmounted(() => window.removeEventListener('storage', onStorage));
 
     <RangeStats :items="stats" />
 
-    <BirthdayList :rows="birthdayRows" @jump="jump" />
+    <BirthdayList :rows="birthdayRows" :notes="datedNotes" @jump="jump" />
 
     <section class="share">
       <img class="qr" :src="`${baseUrl}qrcode.png`" alt="扫码打开上二休三休息日历" />

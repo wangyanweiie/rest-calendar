@@ -386,10 +386,15 @@ h1 {
   cursor: pointer;
 }
 
-.birthdays__row--empty {
+.birthdays__row--empty,
+.birthdays__row--static {
   align-items: center;
   color: #94a3b8;
   cursor: default;
+}
+
+.birthdays__row--static {
+  color: inherit;
 }
 
 .birthdays__row .d {
