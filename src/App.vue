@@ -279,7 +279,8 @@ function exportIcs() {
  * 导出本机备注
  */
 function exportJson() {
-  downloadText('rest-calendar-marks.json', exportMarks(marks.value), 'application/json');
+  const stamp = todayISO().replace(/-/g, '');
+  downloadText(`rest-calendar-marks-${stamp}.json`, exportMarks(marks.value), 'application/json');
   showNotice('已导出当前浏览器里的备注');
 }
 
