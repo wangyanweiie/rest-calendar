@@ -75,6 +75,21 @@ const notice = ref('');
 const noticeError = ref(false);
 
 /**
+ * 标题旁的说明，点外面时收起
+ */
+const tipRef = ref<HTMLDetailsElement | null>(null);
+
+/**
+ * 窄屏工具栏里收起的操作
+ */
+const moreRef = ref<HTMLDetailsElement | null>(null);
+
+/**
+ * 页脚节假日依据是否已展开
+ */
+const footnoteOpen = ref(false);
+
+/**
  * 月历实例，用来跳月和打开标注弹窗
  */
 const calendarRef = ref<{
@@ -317,6 +332,32 @@ function onStorage(event: StorageEvent) {
 }
 
 /**
+ * 点说明外面时收起
+ */
+function closeDetailsOutside(el: HTMLDetailsElement | null, event: MouseEvent) {
+  if (!el?.open) return;
+  if (event.target instanceof Node && el.contains(event.target)) return;
+  el.open = false;
+}
+
+/**
+ * 点说明或「更多」外面时收起
+ */
+function onDocClick(event: MouseEvent) {
+  closeDetailsOutside(tipRef.value, event);
+  closeDetailsOutside(moreRef.value, event);
+}
+
+/**
+ * 选完一项后收起窄屏里的「更多」
+ */
+function onMoreClick(event: MouseEvent) {
+  const target = event.target;
+  if (!(target instanceof Element) || !target.closest('button, label')) return;
+  if (moreRef.value) moreRef.value.open = false;
+}
+
+/**
  * 读本地备注，并接上跨标签页同步
  */
 onMounted(() => {
@@ -327,24 +368,39 @@ onMounted(() => {
   const queryEnd = query.get('end');
   if (queryStart && queryEnd) applyRange(queryStart, queryEnd);
   window.addEventListener('storage', onStorage);
+  document.addEventListener('click', onDocClick);
 });
 
 /**
  * 离开页面时卸掉跨标签页同步
  */
-onUnmounted(() => window.removeEventListener('storage', onStorage));
+onUnmounted(() => {
+  window.removeEventListener('storage', onStorage);
+  document.removeEventListener('click', onDocClick);
+});
 </script>
 
 <template>
   <div class="page">
     <header class="top">
-      <h1>上二休三 · 休息日历</h1>
-      <!-- prettier-ignore -->
-      <p class="sub">
-        排班规则：每 5 天循环「上班 2 天 → 休息 3 天」。休息日若落在周六 / 周日
-        <b style="color: #ef4444">标红</b>， 并额外标注<b style="color: #b45309">法定节假日</b>与<b>调休上班</b>日。 每一天显示农历。
-        <b>点日期后再点「标注」</b>可写备注，并用开关标注见面、加班或请假。电脑上也可以双击或右键日期。这三个标记只加角标，不盖住休息日原来的颜色。记录保存在这台浏览器里。
-      </p>
+      <h1>
+        上二休三 · 休息日历
+        <details ref="tipRef" class="tip">
+          <summary aria-label="排班说明">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6" />
+              <circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+          </summary>
+          <!-- prettier-ignore -->
+          <p class="sub">
+            排班规则：每 5 天循环「上班 2 天 → 休息 3 天」。休息日若落在周六 / 周日
+            <b style="color: #ef4444">标红</b>， 并额外标注<b style="color: #b45309">法定节假日</b>与<b>调休上班</b>日。 每一天显示农历。
+            <b>点日期后再点「标注」</b>可写备注，并用开关标注见面、加班或请假。电脑上也可以双击或右键日期。这三个标记只加角标，不盖住休息日原来的颜色。记录保存在这台浏览器里。
+          </p>
+        </details>
+      </h1>
     </header>
 
     <div class="panel">
@@ -356,11 +412,11 @@ onUnmounted(() => window.removeEventListener('storage', onStorage));
         截止
         <input v-model="end" type="date" @change="applyRange(start, end)" />
       </label>
-      <button class="btn" type="button" @click="applyRange(DEFAULT_START, DEFAULT_END)">
+      <button class="btn desk" type="button" @click="applyRange(DEFAULT_START, DEFAULT_END)">
         重置
       </button>
       <button
-        class="btn"
+        class="btn desk"
         type="button"
         title="截止到 2027-02-06（春节当天）"
         @click="applyRange(DEFAULT_START, '2027-02-06')"
@@ -368,7 +424,7 @@ onUnmounted(() => window.removeEventListener('storage', onStorage));
         只到春节
       </button>
       <button
-        class="btn"
+        class="btn desk"
         type="button"
         title="只看 2027-01-01 ~ 2027-12-31"
         @click="
@@ -380,12 +436,45 @@ onUnmounted(() => window.removeEventListener('storage', onStorage));
       </button>
       <button class="btn" type="button" @click="goToday">回到今天</button>
       <div class="spacer"></div>
-      <button class="btn" type="button" @click="exportJson">导出备注</button>
-      <label class="btn file-btn">
+      <button class="btn desk" type="button" @click="exportJson">导出备注</button>
+      <label class="btn file-btn desk">
         导入备注
         <input type="file" accept="application/json,.json" @change="importJson" />
       </label>
-      <button class="btn primary" type="button" @click="exportIcs">导出 .ics</button>
+      <button class="btn primary desk" type="button" @click="exportIcs">导出 .ics</button>
+      <details ref="moreRef" class="more">
+        <summary class="btn more__summary">更多</summary>
+        <div class="more__list" @click="onMoreClick">
+          <button class="btn" type="button" @click="applyRange(DEFAULT_START, DEFAULT_END)">
+            重置
+          </button>
+          <button
+            class="btn"
+            type="button"
+            title="截止到 2027-02-06（春节当天）"
+            @click="applyRange(DEFAULT_START, '2027-02-06')"
+          >
+            只到春节
+          </button>
+          <button
+            class="btn"
+            type="button"
+            title="只看 2027-01-01 ~ 2027-12-31"
+            @click="
+              applyRange('2027-01-01', '2027-12-31');
+              jump(2027, 1);
+            "
+          >
+            2027全年
+          </button>
+          <button class="btn" type="button" @click="exportJson">导出备注</button>
+          <label class="btn file-btn">
+            导入备注
+            <input type="file" accept="application/json,.json" @change="importJson" />
+          </label>
+          <button class="btn primary" type="button" @click="exportIcs">导出 .ics</button>
+        </div>
+      </details>
     </div>
     <p v-if="notice" class="notice" :class="{ error: noticeError }">
       {{ notice }}
@@ -439,10 +528,19 @@ onUnmounted(() => window.removeEventListener('storage', onStorage));
     </section>
 
     <footer>
-      节假日依据：国务院办公厅《关于 2026 年部分节假日安排的通知》（国办发明电〔2025〕7 号）与《关于
-      2027 年部分节假日安排的通知》（2026-11-05）—— 2026 国庆 10/1–10/7（10/10 上班）；2027 元旦
-      1/1–1/3；春节 2/5–2/13（9 天，1/31、2/14 上班）；清明 4/3–4/5；劳动节 5/1–5/5（5/8 上班）；
-      端午 6/9；中秋 9/15；国庆 10/1–10/7（9/26、10/9 上班）。法定节假日全年共 13 天。
+      <button
+        class="footnote"
+        :class="{ 'footnote--open': footnoteOpen }"
+        type="button"
+        :aria-expanded="footnoteOpen"
+        @click="footnoteOpen = !footnoteOpen"
+      >
+        节假日依据：国务院办公厅《关于 2026 年部分节假日安排的通知》（国办发明电〔2025〕7
+        号）与《关于 2027 年部分节假日安排的通知》（2026-11-05）—— 2026 国庆 10/1–10/7（10/10
+        上班）；2027 元旦 1/1–1/3；春节 2/5–2/13（9 天，1/31、2/14 上班）；清明 4/3–4/5；劳动节
+        5/1–5/5（5/8 上班）；端午 6/9；中秋 9/15；国庆 10/1–10/7（9/26、10/9
+        上班）。法定节假日全年共 13 天。
+      </button>
     </footer>
   </div>
 </template>
