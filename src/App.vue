@@ -287,7 +287,7 @@ function goToday() {
  * 导出当前范围的休息日历
  */
 function exportIcs() {
-  downloadText('上二休三休息日历.ics', buildICS(days.value, 2, 3), 'text/calendar;charset=utf-8');
+  downloadText('calendar.ics', buildICS(days.value), 'text/calendar;charset=utf-8');
 }
 
 /**
@@ -384,7 +384,7 @@ onUnmounted(() => {
   <div class="page">
     <header class="top">
       <h1>
-        上二休三 · 休息日历
+        Calendar
         <details ref="tipRef" class="tip">
           <summary aria-label="排班说明">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -506,7 +506,7 @@ onUnmounted(() => {
     <BirthdayList :rows="birthdayRows" :notes="datedNotes" @jump="jump" />
 
     <section class="share">
-      <img class="qr" :src="`${baseUrl}qrcode.png`" alt="扫码打开上二休三休息日历" />
+      <img class="qr" :src="`${baseUrl}qrcode.png`" alt="扫码打开 Calendar" />
       <div>
         <h2>手机 / 微信扫码打开</h2>
         <p>

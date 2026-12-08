@@ -1,14 +1,14 @@
 import { addDays, parseISO, toISO } from './dates';
 import type { DayInfo } from './schedule';
 
-export function buildICS(days: DayInfo[], workDays: number, restDays: number): string {
+export function buildICS(days: DayInfo[]): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//DSH//RestCalendar//CN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:上${workDays}休${restDays} · 休息日历`,
+    'X-WR-CALNAME:Calendar',
     'X-WR-TIMEZONE:Asia/Shanghai',
   ];
   const stamp = '20261109T010000Z';
