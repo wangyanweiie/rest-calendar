@@ -1,0 +1,42 @@
+name: Netlify credit balance
+
+on:
+  workflow_dispatch:
+
+jobs:
+  credits:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 读取当月积分
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          python3 - << 'PY'
+          import json, os, urllib.request
+          token = os.environ["NETLIFY_AUTH_TOKEN"]
+          def get(url):
+              req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+              with urllib.request.urlopen(req) as res:
+                  return json.load(res)
+          accounts = get("https://api.netlify.com/api/v1/accounts")
+          if isinstance(accounts, dict):
+              accounts = accounts.get("accounts") or accounts.get("data") or [accounts]
+          for account in accounts:
+              slug = account.get("slug")
+              if not slug:
+                  continue
+              data = get(f"https://api.netlify.com/api/v1/{slug}/billing/credits")
+              plan = data.get("plan_credits") or {}
+              addon = data.get("credit_addons") or {}
+              print(json.dumps({
+                  "account": account.get("name") or slug,
+                  "slug": slug,
+                  "plan_available": plan.get("available"),
+                  "plan_used": plan.get("used"),
+                  "plan_total": plan.get("total"),
+                  "plan_expiry": plan.get("expiry_date"),
+                  "addon_available": addon.get("available"),
+                  "addon_used": addon.get("used"),
+                  "addon_total": addon.get("total"),
+              }, ensure_ascii=False))
+          PY
